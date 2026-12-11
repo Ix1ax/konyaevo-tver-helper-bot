@@ -15,6 +15,7 @@ import org.telegram.telegrambots.meta.api.objects.Message;
 import org.telegram.telegrambots.meta.api.objects.payments.PreCheckoutQuery;
 import org.telegram.telegrambots.meta.api.objects.payments.SuccessfulPayment;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -43,6 +44,11 @@ public class DonationService {
     }
 
     static String payload(long user, int stars) { return "donate:" + user + ":" + stars; }
+
+    public static List<Integer> menuAmounts() {
+        return MascotService.festiveSale(LocalDate.now(MascotService.MOSCOW))
+                ? List.of(25, MascotService.FESTIVE_SALE_STARS, 100, 250) : AMOUNTS;
+    }
 
     private Map<String, Object> invoice(long user, int stars) {
         if (!allowed(stars)) throw new IllegalArgumentException("Сумма — от " + MIN + " до " + MAX + " звёзд");
@@ -130,10 +136,13 @@ public class DonationService {
     }
 
     public static String menuText() {
+        String festive = MascotService.festiveSale(LocalDate.now(MascotService.MOSCOW))
+                ? "🎄 До 14 января включительно облик <b>«Золотой Новый год»</b> открывается от <b>49 ⭐</b> всего вместо 149 ⭐. Уже отправленные звёзды засчитываются.\n\n"
+                : "";
         return "⭐ <b>Поддержать Парыча</b>\n\n" +
                 "Бот бесплатный и без рекламы. Если он тебе помогает — поддержи его звёздами Telegram. Нужны только звёзды, карта не нужна.\n\n" +
                 "🎁 За любую поддержку Парыч станет <b>Звёздным</b>, а от " + MascotService.CROWN_STARS + " ⭐ всего — наденет <b>корону</b>.\n\n" +
-                "Выбери сумму или нажми «Своя сумма».";
+                festive + "Выбери сумму или нажми «Своя сумма».";
     }
 
     public static String customPrompt() {

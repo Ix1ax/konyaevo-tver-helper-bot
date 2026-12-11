@@ -1,5 +1,5 @@
 import { ChevronLeft, Check, Lock, Snowflake, Star } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useMascot } from '../context/MascotContext';
 import { useTelegram } from '../hooks/useTelegram';
@@ -7,15 +7,17 @@ import { FlameIcon, Mascot } from '../components/Mascot';
 import { EmptyState } from '../components/Ui';
 import { SupportPanel } from '../components/SupportParych';
 import { HomeScreenOffer } from '../components/HomeScreen';
+import { NewYearBanner } from '../components/Season';
 import type { MascotLookId } from '../types';
 
 const moscowWeekday = () => { const now = new Date(Date.now() + 3 * 3600000); return (now.getUTCDay() + 6) % 7; };
 
 export function MascotView() {
   const { setActiveTab } = useApp();
-  const { mascot, updateSettings } = useMascot();
+  const { mascot, look: currentLook, updateSettings } = useMascot();
   const { haptic } = useTelegram();
   const [error, setError] = useState('');
+  const looksHeading = useRef<HTMLHeadingElement>(null);
   const back = <button className="icon-button" aria-label="Назад" onClick={() => setActiveTab('today')}><ChevronLeft /></button>;
 
   if (!mascot) return <div className="page animate-fade-in">
@@ -34,18 +36,21 @@ export function MascotView() {
   const status = mascot.countedToday ? 'Сегодня засчитан — так держать!'
     : mascot.studyDay ? 'Открой расписание сегодня, чтобы огонёк не погас'
     : mascot.dayOff ? `${mascot.dayOff} — огонёк отдыхает`
-    : 'Сегодня пар нет — огонёк не гаснет';
+    : 'Сегодня огонёк отдыхает';
 
   return <div className="page mascot-page animate-fade-in">
     <div className="flex items-center justify-between mb-1">{back}<h1 className="font-unbounded text-base font-bold">Парыч</h1><span className="w-10" /></div>
 
     <section className="mascot-hero">
-      <Mascot size={176} look={mascot.look} pose="wave" mood={mascot.streak ? 'proud' : 'think'} extra={mascot.streak ? ['flame'] : ['question']} />
+      <Mascot size={176} look={currentLook} pose="wave" mood={mascot.streak ? 'proud' : 'think'} extra={mascot.streak ? ['flame'] : ['question']} />
       <p className="mascot-streak font-unbounded"><FlameIcon size={36} />{mascot.streak}</p>
       <p className="text-sm font-semibold text-theme-subtext">дней подряд с расписанием</p>
       <p className="mascot-status">{status}</p>
     </section>
-    <div className="mt-4"><HomeScreenOffer /></div>
+    <div className="mt-4"><NewYearBanner onLooks={() => {
+      looksHeading.current?.scrollIntoView({ block: 'start' });
+      looksHeading.current?.focus({ preventScroll: true });
+    }} /><HomeScreenOffer /></div>
 
     <section className="surface mascot-card">
       <div className="flex items-start justify-between gap-3">
@@ -70,17 +75,20 @@ export function MascotView() {
       <span className="mascot-task-xp font-unbounded">+{task.xp} XP</span>
     </div>)}</div>
 
-    <p className="section-label">Облики</p>
+    <h2 className="section-label mascot-looks-heading" ref={looksHeading} tabIndex={-1}>Облики</h2>
     <div className="mascot-looks">{mascot.looks.map(look => <button key={look.id} className="mascot-look surface"
-      data-support={look.stars > 0 || undefined} aria-disabled={!look.unlocked || undefined}
-      aria-pressed={mascot.look === look.id} onClick={() => {
+      data-support={look.stars > 0 || undefined} aria-disabled={(!look.unlocked && look.stars === 0) || undefined}
+      aria-pressed={currentLook === look.id} onClick={() => {
         // Закрытый облик поддержки ведёт к блоку «Поддержать», остальные закрытые не нажимаются.
         if (!look.unlocked) { if (look.stars > 0) document.getElementById('support')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-        if (mascot.look !== look.id) save({ look: look.id });
+        if (mascot.look !== look.id || currentLook !== look.id) save({ look: look.id });
       }}>
       <Mascot size={70} look={look.id} pose="wave" />
       {!look.unlocked && <span className="mascot-lock">{look.stars > 0 ? <Star size={13} fill="currentColor" /> : <Lock size={13} />}</span>}
-      <span>{look.unlocked ? look.name : look.stars > 1 ? `${look.stars} ⭐` : look.stars ? 'Поддержка' : `Ур. ${look.level}`}</span>
+      <span>{look.unlocked || look.regularStars ? look.name : look.stars > 1 ? `${look.stars} ⭐` : look.stars ? 'Поддержка' : `Ур. ${look.level}`}</span>
+      {look.regularStars && !look.unlocked && <small className="text-theme-subtext">
+        {look.regularStars > look.stars && <><del>{look.regularStars}</del>{' '}</>}{look.stars} ⭐
+      </small>}
     </button>)}</div>
 
     <p className="section-label" id="support">Поддержать Парыча</p>
@@ -95,6 +103,6 @@ export function MascotView() {
       </label>
     </div>
     {error && <p role="alert" className="notice error-notice mt-3">{error}</p>}
-    <p className="text-xs text-theme-subtext leading-relaxed mt-4 px-1">Огонёк считает учебные дни, в которые ты открыл расписание в приложении или в боте. Выходные, дни без пар и каникулы его не гасят. Лучший результат: {mascot.best}.</p>
+    <p className="text-xs text-theme-subtext leading-relaxed mt-4 px-1">Огонёк считает учебные дни, в которые ты открыл расписание в приложении или в боте. Практика, выходные, дни без пар и каникулы его не гасят. Лучший результат: {mascot.best}.</p>
   </div>;
 }

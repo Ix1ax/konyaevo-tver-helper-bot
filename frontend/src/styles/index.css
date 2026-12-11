@@ -378,10 +378,11 @@ button.settings-row:hover, a.settings-row:hover { background: var(--color-card-h
 .support-card-button { margin-top: 9px; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 11px; font-size: 13px; font-weight: 800; color: #3a2400; background: #ffc94a; }
 .support-card-button:active, .support-pay:active { transform: scale(.97); }
 .support-card-close { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; color: var(--color-subtext); }
-.support-looks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.support-looks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 12px; }
 .support-looks figure { display: flex; flex-direction: column; align-items: center; padding: 10px 6px 12px; border-radius: 18px; background: rgba(128, 140, 160, .1); border: 1px solid var(--color-border); }
 .support-looks figure[data-open] { border-color: #ffc94a; background: rgba(255, 201, 74, .12); }
-.support-looks figcaption { margin-top: 4px; text-align: center; font-size: 13px; font-weight: 800; }
+.support-looks .mascot { max-width: 100%; height: auto; }
+.support-looks figcaption { margin-top: 4px; text-align: center; font-size: 12px; font-weight: 800; }
 .support-looks small { display: block; font-size: 11px; font-weight: 600; color: var(--color-subtext); margin-top: 2px; }
 .support-thanks { margin-top: 12px; padding: 10px 12px; border-radius: 14px; font-size: 13px; font-weight: 600; background: rgba(255, 201, 74, .12); }
 .support-amounts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
@@ -483,3 +484,102 @@ button.settings-row:hover, a.settings-row:hover { background: var(--color-card-h
 .short-days-add button:disabled { opacity: .45; }
 .days-off-title { display: block; margin-top: 2px; font-size: 12px; font-style: normal; font-weight: 500; color: var(--color-subtext); }
 .days-off-tag { flex-shrink: 0; font-size: 11px; font-weight: 700; color: var(--color-subtext); opacity: .75; }
+
+
+/* Новогодний сезон: класс season-newyear на <html> поверх светлой или тёмной темы.
+   Тёмная — зимняя ночь с золотом, светлая — снежное утро с хвойным зелёным. */
+.season-newyear {
+  --color-bg: #060b16; --color-card: #0e1626; --color-card-hover: #16213a; --color-border: #1f2c47;
+  --color-text: #eef2fa; --color-subtext: #93a0b9; --color-accent: #f2c14e; --color-pill: #2a2312;
+  --season-on-accent: #1c1404; --season-accent-tint: rgba(242, 193, 78, .16);
+}
+.season-newyear.theme-light {
+  --color-bg: #f1f6fb; --color-card: #ffffff; --color-card-hover: #eef4fa; --color-border: #d9e5f0;
+  --color-text: #0f1b2d; --color-subtext: #5b6d85; --color-accent: #0b7550; --color-pill: #e4f4ec;
+  --season-on-accent: #fff; --season-accent-tint: rgba(11, 117, 80, .14);
+}
+.season-newyear .app-shell {
+  padding-top: 24px;
+  background:
+    radial-gradient(ellipse at 0% 8%, rgba(70, 120, 255, .20), transparent 50%),
+    radial-gradient(ellipse at 100% 30%, rgba(242, 193, 78, .12), transparent 46%),
+    radial-gradient(ellipse at 30% 95%, rgba(40, 200, 170, .10), transparent 48%), var(--color-bg);
+}
+.season-newyear.theme-light .app-shell {
+  background:
+    radial-gradient(ellipse at 0% 8%, rgba(140, 190, 245, .55), transparent 50%),
+    radial-gradient(ellipse at 100% 34%, rgba(245, 150, 160, .26), transparent 46%),
+    radial-gradient(ellipse at 28% 92%, rgba(120, 212, 172, .32), transparent 48%), var(--color-bg);
+}
+.season-newyear:not(.theme-light) :is(.surface, .settings-group, .theme-choice, .glass-card, .glass-nav) {
+  background: linear-gradient(130deg, rgba(255,255,255,.08), transparent 55%), rgba(12, 20, 36, .64);
+  border-color: rgba(190, 210, 255, .16);
+}
+.season-newyear:not(.theme-light) .summary-card { background: rgba(12, 20, 36, .7); border-color: rgba(190, 210, 255, .14); }
+.season-newyear .app-shell > main { position: relative; min-height: calc(100dvh - 24px); }
+.season-newyear .page { padding-top: 14px; }
+.season-newyear :is(.button-primary, .home-offer-add) { color: var(--season-on-accent); }
+.season-newyear :is(.season-accent-solid, .mascot-check[data-done], .pager-pages button[aria-current=page]) {
+  color: var(--season-on-accent); background-color: var(--color-accent); border-color: var(--color-accent);
+  --tw-ring-color: var(--season-accent-tint); box-shadow: 0 4px 14px var(--season-accent-tint);
+}
+.season-newyear :is(.season-accent-text, .mascot-task-xp) { color: var(--color-accent); }
+.season-newyear .season-accent-soft { color: var(--color-accent); background-color: var(--season-accent-tint); border-color: var(--season-accent-tint); box-shadow: none; }
+.season-newyear .surface.season-accent-outline { border-color: var(--season-accent-tint); }
+.season-newyear .bells-table tr[data-now] td { background: var(--season-accent-tint); }
+
+/* Гирлянда и снег. */
+.ny-decor { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.ny-garland { position: absolute; top: 0; left: 0; right: 0; height: 30px; background: url("data:image/svg+xml,%3Csvg xmlns='http:%2F%2Fwww.w3.org/2000/svg' width='160' height='30' viewBox='0 0 160 30'%3E%3Cpath d='M0 3 Q40 21 80 3 Q120 21 160 3' stroke='%232d4a3a' stroke-width='1.6' fill='none'/%3E%3Crect x='17.8' y='9' width='4.4' height='4.5' rx='1' fill='%232d4a3a'/%3E%3Cellipse cx='20' cy='19' rx='4.2' ry='6.2' fill='%23ff4d5e'/%3E%3Cellipse cx='18.6' cy='16.6' rx='1.2' ry='2' fill='%23fff' opacity='.7'/%3E%3Crect x='57.8' y='9' width='4.4' height='4.5' rx='1' fill='%232d4a3a'/%3E%3Cellipse cx='60' cy='19' rx='4.2' ry='6.2' fill='%23ffc94a'/%3E%3Cellipse cx='58.6' cy='16.6' rx='1.2' ry='2' fill='%23fff' opacity='.7'/%3E%3Crect x='97.8' y='9' width='4.4' height='4.5' rx='1' fill='%232d4a3a'/%3E%3Cellipse cx='100' cy='19' rx='4.2' ry='6.2' fill='%233ddc84'/%3E%3Cellipse cx='98.6' cy='16.6' rx='1.2' ry='2' fill='%23fff' opacity='.7'/%3E%3Crect x='137.8' y='9' width='4.4' height='4.5' rx='1' fill='%232d4a3a'/%3E%3Cellipse cx='140' cy='19' rx='4.2' ry='6.2' fill='%235aa9ff'/%3E%3Cellipse cx='138.6' cy='16.6' rx='1.2' ry='2' fill='%23fff' opacity='.7'/%3E%3C/svg%3E") repeat-x 0 0 / 160px 30px;
+  filter: drop-shadow(0 0 5px rgba(255, 200, 90, .55)); animation: ny-twinkle 2.4s ease-in-out infinite alternate; }
+.theme-light .ny-garland { filter: drop-shadow(0 2px 3px rgba(40, 60, 90, .25)); }
+@keyframes ny-twinkle { from { opacity: .85; } to { opacity: 1; } }
+.ny-snow { position: fixed; inset: 0; }
+.ny-snow i { position: absolute; top: -10px; border-radius: 50%; background: #fff; animation: ny-fall linear infinite; }
+.theme-light .ny-snow i { background: #b7cbe4; }
+@keyframes ny-fall { from { transform: translate(0, -10vh); } to { transform: translate(var(--drift), 110vh); } }
+@media (prefers-reduced-motion: reduce) { .ny-snow { display: none; } }
+
+/* Снежные шапки на подсказке Парыча и нижней панели. */
+.season-newyear .mascot-tip::before, .season-newyear .glass-nav::before {
+  content: ''; position: absolute; top: -1px; left: 0; right: 0; height: 14px; z-index: 2; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http:%2F%2Fwww.w3.org/2000/svg' width='120' height='14' viewBox='0 0 120 14'%3E%3Cpath d='M0 0 H120 V5 Q112 12 104 7 Q96 3 88 9 Q80 14 70 8 Q62 4 54 9 Q44 13 36 7 Q28 3 20 8 Q10 13 0 6Z' fill='%23fff'/%3E%3C/svg%3E") repeat-x 0 0 / 120px 14px; opacity: .92;
+}
+.season-newyear.theme-light .mascot-tip::before, .season-newyear.theme-light .glass-nav::before { filter: drop-shadow(0 1.5px 1.5px rgba(70, 100, 140, .22)); opacity: 1; }
+.season-newyear .mascot-tip { padding-top: 16px; }
+.season-newyear .mascot-tip::after { background: radial-gradient(circle at 12% 60%, rgba(242, 193, 78, .2), transparent 55%); }
+.season-newyear.theme-light .mascot-tip::after { background: radial-gradient(circle at 12% 60%, rgba(226, 59, 74, .12), transparent 55%); }
+.season-newyear .mascot-tip-name, .season-newyear .mascot-xp { color: var(--color-accent); }
+.season-newyear .mascot-look[aria-pressed=true] { border-color: var(--color-accent); background-color: var(--color-pill); }
+
+/* Парыч в центре панели — красный шар с золотой каймой. */
+.season-newyear .nav-parych-orb { background: radial-gradient(circle at 32% 26%, #ff8a8a, #e23b4a 58%, #a8182b); box-shadow: 0 10px 26px rgba(226, 59, 74, .45); }
+.season-newyear .nav-parych-orb::before { content: ''; position: absolute; left: 50%; top: -7px; transform: translateX(-50%); width: 15px; height: 7px; border-radius: 3px 3px 1px 1px; background: linear-gradient(90deg, #ae742b, #ffdb79 45%, #be852d); }
+.season-newyear .nav-parych[aria-current=page] .nav-parych-orb { box-shadow: 0 0 0 3px var(--color-accent), 0 10px 26px rgba(226, 59, 74, .5); }
+.season-newyear .mascot-hero::before { background: radial-gradient(circle, rgba(242, 193, 78, .22), transparent 62%); }
+.season-newyear .mascot-bar i { background: linear-gradient(90deg, #e23b4a, var(--color-accent)); }
+
+/* Карточка сезона на экране Парыча. */
+.ny-banner { position: relative; display: flex; align-items: center; gap: 8px; padding: 16px 16px 14px 6px; margin-bottom: 14px; border-radius: 22px; overflow: hidden; }
+.ny-banner::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 14% 50%, rgba(226, 59, 74, .22), transparent 55%); }
+.ny-banner > * { position: relative; z-index: 1; }
+.ny-banner-figure { flex-shrink: 0; margin: -8px -4px -10px 0; }
+.ny-banner-kicker { font-family: 'Unbounded', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #ff6b78; }
+.theme-light .ny-banner-kicker { color: #d12d3d; }
+.ny-banner-title { margin-top: 3px; font-size: 15px; font-weight: 800; color: var(--color-text); }
+.ny-banner-title b { color: var(--color-accent); }
+.ny-banner-link { display: inline-flex; align-items: center; gap: 3px; min-height: 36px; margin-bottom: -6px; font-size: 12px; font-weight: 700; color: var(--color-accent); }
+.ny-banner-link .lucide { width: 14px; height: 14px; }
+.ny-banner-link:hover { text-decoration: underline; }
+.mascot-looks-heading { scroll-margin-top: 24px; }
+.season-newyear .glass-nav::before { z-index: 0; }
+.season-newyear .nav-parych { z-index: 3; }
+/* Состояния расписания сохраняют свои цвета. */
+.season-newyear .glass-card[data-state=ongoing] {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 24px var(--season-accent-tint);
+}
+.season-newyear .glass-card[data-state=canceled] { border-color: rgba(244, 63, 94, .35); }
+.season-newyear .button-quiet[data-week=blue] { color: #79a8ff; background: rgba(90, 150, 255, .13); }
+.season-newyear .button-quiet[data-week=red] { color: var(--color-red); background: rgba(238, 146, 159, .13); }
+.season-newyear.theme-light .button-quiet[data-week=blue] { color: #2563eb; background: #e8f0ff; }

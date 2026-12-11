@@ -15,6 +15,7 @@ import { useTelegram } from '../hooks/useTelegram';
 import { profileRequest } from '../api/client';
 import { HelpPanel } from '../components/HelpPanel';
 import { HomeScreenRow } from '../components/HomeScreen';
+import { NewYearRow } from '../components/Season';
 import { NotificationSettings } from '../components/NotificationSettings';
 
 export function ProfileView() {
@@ -89,7 +90,7 @@ export function ProfileView() {
           </p>
         </div>
 
-        <div className="w-10 h-10 rounded-full bg-blue-500 text-white font-unbounded font-black text-sm flex items-center justify-center shadow-lg shadow-blue-500/25 overflow-hidden">
+        <div className="w-10 h-10 rounded-full season-accent-solid bg-blue-500 text-white font-unbounded font-black text-sm flex items-center justify-center shadow-lg shadow-blue-500/25 overflow-hidden">
           {user?.photo_url ? (
             <img src={user.photo_url} alt="Avatar" className="w-full h-full object-cover" />
           ) : (
@@ -101,7 +102,7 @@ export function ProfileView() {
         <ShieldCheck size={20} /><span><b>Админка</b><small>Активность, огонёк, поддержка, отзывы</small></span><ChevronRight size={18} />
       </button>}
       <div className="flex items-center gap-4 mb-6">
-        <div className="w-16 h-16 rounded-[22px] bg-blue-500 text-white font-unbounded text-2xl font-black shadow-lg shadow-blue-500/30 flex items-center justify-center shrink-0">
+        <div className="w-16 h-16 rounded-[22px] season-accent-solid bg-blue-500 text-white font-unbounded text-2xl font-black shadow-lg shadow-blue-500/30 flex items-center justify-center shrink-0">
           {user?.photo_url ? (
             <img src={user.photo_url} alt="Avatar" className="w-full h-full object-cover rounded-[22px]" />
           ) : (
@@ -140,7 +141,7 @@ export function ProfileView() {
 
       </div>
       {editing && (
-        <section className="surface rounded-3xl p-4 mb-4 border border-blue-500/30 shadow-xl" aria-label="Выбор расписания">
+        <section className="surface rounded-3xl p-4 mb-4 border border-blue-500/30 season-accent-outline shadow-xl" aria-label="Выбор расписания">
           <div className="flex justify-between items-center mb-3">
             <h4 className="font-bold text-sm font-unbounded text-theme-text">Выбор расписания</h4>
             <button className="icon-button" aria-label="Закрыть выбор" onClick={() => setEditing(false)}>
@@ -245,6 +246,7 @@ export function ProfileView() {
           ))}
         </div>
       </section>
+      <NewYearRow />
       <h3 className="section-label">Приложение</h3>
       <div className="settings-group mb-6">
         <button className="settings-row" disabled={refreshing} onClick={() => { haptic.impact('light'); refreshAll(); }}>

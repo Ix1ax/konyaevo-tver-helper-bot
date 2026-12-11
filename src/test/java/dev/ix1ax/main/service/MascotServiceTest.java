@@ -7,7 +7,9 @@ import dev.ix1ax.main.model.DayOff;
 import dev.ix1ax.main.model.MascotProgress;
 import dev.ix1ax.main.model.UserSettings;
 import dev.ix1ax.main.repository.DayOffRepository;
+import dev.ix1ax.main.repository.DonationRepository;
 import dev.ix1ax.main.repository.MascotProgressRepository;
+import dev.ix1ax.main.repository.PracticeChangesDayRepository;
 import dev.ix1ax.main.repository.UserSettingsRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -103,6 +105,31 @@ class MascotServiceTest {
         assertEquals("Выходной", mascot.state(42, MON.plusDays(2)).dayOff());
     }
 
+    @Test void practiceInBaseScheduleAndReplacedChangesKeepsStreakWithoutFreezes() {
+        LocalDate tuesday = MON.plusDays(1), wednesday = MON.plusDays(2), thursday = MON.plusDays(3);
+        var week = schedule.getBaseGroupSchedule("ИСп-21");
+        week.get("Вторник").setLessons(List.of(LessonDto.builder().subject("Учебная ПРАКТИКА").build()));
+
+        var changes = new ChangesParserService(null, Clock.fixed(MON.atStartOfDay(MascotService.MOSCOW).toInstant(), MascotService.MOSCOW));
+        var history = mock(PracticeChangesDayRepository.class);
+        ReflectionTestUtils.setField(changes, "practiceDays", history);
+        when(schedule.practiceGroupsOn(any())).thenAnswer(call -> changes.practiceGroupsOn(call.getArgument(0)));
+        changes.parseChangesCsv(List.of(new String[]{"7 октября"}, new String[]{"Группа"},
+                new String[]{"ИСп-21", "  ПРАКТИКА\nМастер А.А."}, new String[]{"Другая группа", "Практика отменена"}));
+        verify(history).save(argThat(day -> day.getDate().equals(wednesday) && day.getGroups().equals(Set.of("ИСп-21"))));
+        changes.parseChangesCsv(List.of(new String[]{"8 октября"}, new String[]{"Группа"},
+                new String[]{"ИСп-21", "Практикум"}));
+
+        visit(MON);
+        assertFalse(mascot.state(42, tuesday).studyDay());
+        assertFalse(mascot.state(42, wednesday).studyDay());
+        mascot.sendReminders(tuesday);
+        mascot.sendReminders(wednesday);
+        verifyNoInteractions(sender);
+        assertEquals(2, visit(thursday).getStreak());
+        assertEquals(0, saved.get(42L).getFreezes());
+    }
+
     @Test void deadStreakIsShownAsZeroUntilTheNextVisit() {
         visit(MON, MON.plusDays(1));
         assertEquals(2, mascot.state(42, MON.plusDays(2)).streak(), "сегодняшний день ещё не пропущен");
@@ -189,15 +216,14 @@ class MascotServiceTest {
     @Test void donationsOpenSupporterLooksAndShowRewardOnce() {
         assertFalse(mascot.state(42, MON).looks().stream().filter(l -> l.id().equals("star")).findFirst().orElseThrow().unlocked());
         assertThrows(IllegalArgumentException.class, () -> mascot.settings(42, "star", null, MON));
-        assertEquals("star", mascot.addDonation(42, 50));
+        assertEquals("star", mascot.addDonation(42, 50, MON));
         var state = mascot.state(42, MON);
         assertEquals(50, state.donated());
         assertEquals("star", state.look());
         assertEquals(new MascotService.Reward("donation", 50, "star"), state.rewards().get(0));
         assertFalse(state.looks().stream().filter(l -> l.id().equals("crown")).findFirst().orElseThrow().unlocked());
-        // Корона — от 250 звёзд всего: 50 + 100 ещё мало, + 100 хватает.
-        assertNull(mascot.addDonation(42, 100));
-        assertEquals("crown", mascot.addDonation(42, 100));
+        assertNull(mascot.addDonation(42, 50, MON));
+        assertEquals("crown", mascot.addDonation(42, 150, MON));
         state = mascot.state(42, MON);
         assertEquals(250, state.donated());
         assertEquals("crown", state.look());
@@ -206,5 +232,30 @@ class MascotServiceTest {
         mascot.settings(42, "star", null, MON);
         assertEquals("star", mascot.state(42, MON).look());
         assertTrue(mascot.acknowledgeRewards(42, MON).rewards().isEmpty());
+    }
+
+    @Test void festiveLooksUseTotalSupportAndKeepSeasonUnlockAfterPriceReturns() {
+        LocalDate sale = LocalDate.of(2026, 12, 1), after = LocalDate.of(2027, 1, 15);
+        var donations = mock(DonationRepository.class);
+        ReflectionTestUtils.setField(mascot, "donations", donations);
+        var cutoff = after.atStartOfDay(MascotService.MOSCOW).toInstant();
+        when(donations.starsBefore(42L, cutoff)).thenReturn(49L);
+
+        assertTrue(mascot.state(42, sale).defaultLook());
+        assertEquals("newyear", mascot.settings(42, "newyear", null, sale).look());
+        assertFalse(mascot.settings(42, "classic", null, sale).defaultLook());
+        assertThrows(IllegalArgumentException.class, () -> mascot.settings(42, "newyear-gold", null, sale));
+        mascot.addDonation(42, 49, sale.minusDays(1));
+        var promo = mascot.state(42, sale).looks().stream().filter(look -> "newyear-gold".equals(look.id())).findFirst().orElseThrow();
+        assertEquals(49, promo.stars());
+        assertEquals(149, promo.regularStars());
+        assertTrue(promo.unlocked());
+        assertEquals("newyear-gold", mascot.settings(42, "newyear-gold", null, after).look());
+
+        assertEquals("star", mascot.addDonation(43, 48, sale));
+        assertEquals("newyear-gold", mascot.addDonation(43, 1, sale));
+        mascot.addDonation(44, 49, after);
+        assertThrows(IllegalArgumentException.class, () -> mascot.settings(44, "newyear-gold", null, after));
+        assertEquals("newyear-gold", mascot.addDonation(44, 100, after));
     }
 }

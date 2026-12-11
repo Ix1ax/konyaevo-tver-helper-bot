@@ -3,9 +3,11 @@ package dev.ix1ax.main.service;
 import dev.ix1ax.main.bot.KeyboardFactory;
 import dev.ix1ax.main.bot.MessageSender;
 import dev.ix1ax.main.dto.DayScheduleDto;
+import dev.ix1ax.main.dto.LessonDto;
 import dev.ix1ax.main.model.MascotProgress;
 import dev.ix1ax.main.model.UserSettings;
 import dev.ix1ax.main.repository.MascotProgressRepository;
+import dev.ix1ax.main.repository.DonationRepository;
 import dev.ix1ax.main.repository.UserSettingsRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,7 +24,7 @@ import java.util.function.Predicate;
 
 /**
  * Огонёк Парыча: серия учебных дней, в которые пользователь открыл расписание в боте или мини-аппе.
- * Выходные, дни без пар, праздники и каникулы серию не прерывают; пропуск закрывается заморозкой, если она есть.
+ * Дни без пар, практика, праздники и каникулы серию не прерывают; пропуск закрывается заморозкой, если она есть.
  */
 @Service
 public class MascotService {
@@ -47,19 +49,27 @@ public class MascotService {
         boolean unlocked(int level, int donated) { return stars > 0 ? donated >= stars : this.level <= level; }
     }
     static final int CROWN_STARS = 250;
+    static final int FESTIVE_SALE_STARS = 49;
+    private static final int FESTIVE_REGULAR_STARS = 149;
+    private static final LocalDate FESTIVE_SALE_START = LocalDate.of(2026, 12, 1);
+    private static final LocalDate FESTIVE_SALE_END = LocalDate.of(2027, 1, 15);
+    private static final Instant FESTIVE_SALE_CUTOFF = FESTIVE_SALE_END.atStartOfDay(MOSCOW).toInstant();
+    private static final String FREE_FESTIVE_LOOK = "newyear", PAID_FESTIVE_LOOK = "newyear-gold";
     static final List<Look> LOOKS = List.of(new Look("classic", "Обычный", 1), new Look("autumn", "Осень", 2),
             new Look("winter", "Зима", 3), new Look("spring", "Весна", 4), new Look("summer", "Лето", 5),
             new Look("graduate", "Выпускник", MAX_LEVEL),
-            new Look("star", "Звёздный", 1, 1), new Look("crown", "Корона", 1, CROWN_STARS));
+            new Look("star", "Звёздный", 1, 1), new Look("crown", "Корона", 1, CROWN_STARS),
+            new Look(FREE_FESTIVE_LOOK, "Новогодний", 0),
+            new Look(PAID_FESTIVE_LOOK, "Золотой Новый год", 1, FESTIVE_REGULAR_STARS));
 
     public record WeekDay(String label, String state) {}
     public record TaskView(String id, String title, String hint, int xp, boolean done) {}
-    public record LookView(String id, String name, int level, int stars, boolean unlocked) {}
+    public record LookView(String id, String name, int level, int stars, Integer regularStars, boolean unlocked) {}
     public record Reward(String type, int value, String look) {}
     public record State(int streak, int best, int freezes, int maxFreezes, boolean countedToday, boolean studyDay,
                         List<WeekDay> week, int xp, int level, String levelName, int levelXp, int nextLevelXp,
                         List<TaskView> tasks, String look, List<LookView> looks, boolean reminder, List<Reward> rewards,
-                        int donated, String dayOff) {}
+                        int donated, String dayOff, boolean defaultLook) {}
 
     private final MascotProgressRepository repository;
     private final UserSettingsRepository users;
@@ -68,6 +78,7 @@ public class MascotService {
     /** Кому огонёк уже засчитан сегодня: повторная активность не обращается к базе. */
     private final Map<Long, LocalDate> checkedToday = new ConcurrentHashMap<>();
     @Autowired(required = false) private DayOffService dayOffs;
+    @Autowired private DonationRepository donations;
 
     public MascotService(MascotProgressRepository repository, UserSettingsRepository users, ScheduleService schedule, MessageSender sender) {
         this.repository = repository; this.users = users; this.schedule = schedule; this.sender = sender;
@@ -87,11 +98,15 @@ public class MascotService {
     static boolean isStudyDay(Map<String, DayScheduleDto> week, LocalDate date) {
         int index = date.getDayOfWeek().getValue() - 1;
         if (index > 4 || isHoliday(date)) return false;
-        DayScheduleDto day = week.get(DAY_NAMES[index]);
-        if (day == null || day.getLessons() == null) return false;
+        List<LessonDto> active = activeLessons(week.get(DAY_NAMES[index]), date);
+        return !active.isEmpty() && active.stream().noneMatch(lesson -> ChangesParserService.isPractice(lesson.getSubject()));
+    }
+
+    private static List<LessonDto> activeLessons(DayScheduleDto day, LocalDate date) {
+        if (day == null || day.getLessons() == null) return List.of();
         String type = AcademicWeek.typeFor(date);
-        return day.getLessons().stream().anyMatch(lesson -> !lesson.isCanceled() &&
-                (lesson.getWeekType() == null || "all".equals(lesson.getWeekType()) || type.equals(lesson.getWeekType())));
+        return day.getLessons().stream().filter(lesson -> !lesson.isCanceled()
+                && (lesson.getWeekType() == null || "all".equals(lesson.getWeekType()) || type.equals(lesson.getWeekType()))).toList();
     }
 
     private Predicate<LocalDate> studyDays(UserSettings user) {
@@ -104,7 +119,14 @@ public class MascotService {
         if (week == null || week.isEmpty()) return date -> false;
         Map<String, DayScheduleDto> days = week;
         // Выходные, отмеченные администратором (каникулы колледжа, переносы), тоже не учебные.
-        return date -> isStudyDay(days, date) && (dayOffs == null || !dayOffs.isExtra(date));
+        return date -> {
+            if (!isStudyDay(days, date) || (dayOffs != null && dayOffs.isExtra(date))) return false;
+            Set<String> practiceGroups = schedule.practiceGroupsOn(date);
+            if (practiceGroups.isEmpty()) return true;
+            if ("student".equals(user.getRole())) return !practiceGroups.contains(user.getGroupName());
+            return activeLessons(days.get(DAY_NAMES[date.getDayOfWeek().getValue() - 1]), date).stream()
+                    .noneMatch(lesson -> lesson.getGroupName() != null && practiceGroups.contains(lesson.getGroupName()));
+        };
     }
 
     /** Учебные дни строго между двумя датами. */
@@ -209,8 +231,9 @@ public class MascotService {
         if (look != null) {
             Look selected = LOOKS.stream().filter(item -> item.id().equals(look)).findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("Неизвестный облик"));
-            if (!selected.unlocked(levelFor(progress.getXp()), progress.getDonatedStars())) throw new IllegalArgumentException("Облик ещё не открыт");
+            if (!lookUnlocked(selected, progress, today)) throw new IllegalArgumentException("Облик ещё не открыт");
             progress.setLook(look);
+            progress.markLookChosen();
         }
         if (reminder != null) progress.setReminderEnabled(reminder);
         repository.save(progress);
@@ -246,8 +269,8 @@ public class MascotService {
         List<TaskView> tasks = Arrays.stream(Task.values()).map(task -> new TaskView(task.name().toLowerCase(Locale.ROOT),
                 task.title, task.hint, task.xp, (tasksDone & task.bit) != 0)).toList();
         int level = levelFor(progress.getXp());
-        List<LookView> looks = LOOKS.stream().map(look -> new LookView(look.id(), look.name(), look.level(), look.stars(),
-                look.unlocked(level, progress.getDonatedStars()))).toList();
+        List<LookView> looks = LOOKS.stream().map(look -> new LookView(look.id(), look.name(), look.level(), lookPrice(look, today),
+                PAID_FESTIVE_LOOK.equals(look.id()) ? look.stars() : null, lookUnlocked(look, progress, today))).toList();
         List<Reward> rewards = new ArrayList<>();
         if (progress.getPendingReward() != null) for (String item : progress.getPendingReward().split(",")) {
             String[] parts = item.split(":");
@@ -261,7 +284,8 @@ public class MascotService {
                 counted, studyDay.test(today), week, progress.getXp(), level, LEVEL_NAMES[level - 1], levelStart(level),
                 level == MAX_LEVEL ? levelStart(level) : levelStart(level + 1), tasks, progress.getLook(), looks,
                 progress.isReminderEnabled(), rewards, progress.getDonatedStars(),
-                dayOffs != null ? dayOffs.reason(today) : DayOffService.holiday(today));
+                dayOffs != null ? dayOffs.reason(today) : DayOffService.holiday(today),
+                "classic".equals(progress.getLook()) && !progress.isLookChosen());
     }
 
     /**
@@ -269,17 +293,40 @@ public class MascotService {
      * и оставляет награду для показа в приложении. Возвращает открытый облик или null.
      */
     public synchronized String addDonation(long id, int stars) {
+        return addDonation(id, stars, LocalDate.now(MOSCOW));
+    }
+
+    synchronized String addDonation(long id, int stars, LocalDate today) {
         MascotProgress progress = load(id);
         int before = progress.getDonatedStars(), after = before + stars;
         progress.setDonatedStars(after);
-        String opened = LOOKS.stream().filter(look -> look.stars() > before && look.stars() <= after)
-                .max(Comparator.comparingInt(Look::stars)).map(Look::id).orElse(null);
+        String opened = LOOKS.stream().filter(look -> lookPrice(look, today) > before && lookPrice(look, today) <= after)
+                .filter(look -> !PAID_FESTIVE_LOOK.equals(look.id()) || !qualifiedForPastSale(progress, today))
+                .max(Comparator.comparingInt(look -> lookPrice(look, today))).map(Look::id).orElse(null);
         if (opened != null) progress.setLook(opened);
         String reward = "donation:" + stars + ":" + (opened == null ? "" : opened);
         String pending = progress.getPendingReward();
         progress.setPendingReward(pending == null || pending.isBlank() ? reward : pending + "," + reward);
         repository.save(progress);
         return opened;
+    }
+
+    static boolean festiveSale(LocalDate date) {
+        return !date.isBefore(FESTIVE_SALE_START) && date.isBefore(FESTIVE_SALE_END);
+    }
+
+    private static int lookPrice(Look look, LocalDate date) {
+        return PAID_FESTIVE_LOOK.equals(look.id()) && festiveSale(date) ? FESTIVE_SALE_STARS : look.stars();
+    }
+
+    private boolean lookUnlocked(Look look, MascotProgress progress, LocalDate date) {
+        if (!PAID_FESTIVE_LOOK.equals(look.id())) return look.unlocked(levelFor(progress.getXp()), progress.getDonatedStars());
+        return progress.getDonatedStars() >= lookPrice(look, date) || qualifiedForPastSale(progress, date);
+    }
+
+    private boolean qualifiedForPastSale(MascotProgress progress, LocalDate date) {
+        return !date.isBefore(FESTIVE_SALE_END) && progress.getDonatedStars() >= FESTIVE_SALE_STARS && donations != null
+                && donations.starsBefore(progress.getChatId(), FESTIVE_SALE_CUTOFF) >= FESTIVE_SALE_STARS;
     }
 
     /** Текущая серия каждого пользователя для админки: та же проверка «огонёк жив», что и на экране Парыча. */

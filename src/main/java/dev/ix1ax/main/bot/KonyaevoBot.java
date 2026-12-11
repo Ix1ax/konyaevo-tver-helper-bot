@@ -159,7 +159,7 @@ public class KonyaevoBot {
         if (trimmed.equals("/donate") || trimmed.equals("/start donate")) {
             pendingBroadcastMedia.remove(chatId);
             messageSender.sendDirectMessage(chatId, dev.ix1ax.main.service.DonationService.menuText(),
-                    KeyboardFactory.buildDonateKeyboard(dev.ix1ax.main.service.DonationService.AMOUNTS));
+                    KeyboardFactory.buildDonateKeyboard(dev.ix1ax.main.service.DonationService.menuAmounts()));
             return;
         }
         if (trimmed.equals("/paysupport")) {
@@ -312,7 +312,7 @@ public class KonyaevoBot {
         }
         if (value.equals("menu")) {
             messageSender.editMessage(chatId, messageId, dev.ix1ax.main.service.DonationService.menuText(),
-                    KeyboardFactory.buildDonateKeyboard(dev.ix1ax.main.service.DonationService.AMOUNTS));
+                    KeyboardFactory.buildDonateKeyboard(dev.ix1ax.main.service.DonationService.menuAmounts()));
             return;
         }
         try {

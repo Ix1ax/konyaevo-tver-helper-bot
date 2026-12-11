@@ -85,7 +85,7 @@ export interface ClassroomsResponse {
   allRooms: string[];
 }
 
-export type MascotLookId = 'classic' | 'autumn' | 'winter' | 'spring' | 'summer' | 'graduate' | 'star' | 'crown';
+export type MascotLookId = 'classic' | 'autumn' | 'winter' | 'spring' | 'summer' | 'graduate' | 'star' | 'crown' | 'newyear' | 'newyear-gold';
 
 /** Огонёк и прогресс Парыча, считается на сервере по московскому времени. */
 export interface MascotState {
@@ -105,8 +105,9 @@ export interface MascotState {
   nextLevelXp: number;
   tasks: { id: string; title: string; hint: string | null; xp: number; done: boolean }[];
   look: MascotLookId;
+  defaultLook?: boolean;
   /** stars > 0 — облик поддержки: открывается суммой пожертвований звёздами, а не уровнем. */
-  looks: { id: MascotLookId; name: string; level: number; stars: number; unlocked: boolean }[];
+  looks: { id: MascotLookId; name: string; level: number; stars: number; regularStars?: number | null; unlocked: boolean }[];
   reminder: boolean;
   rewards: { type: 'streak' | 'level' | 'donation'; value: number; look: MascotLookId | null }[];
   /** Сколько звёзд всего пожертвовал пользователь. */

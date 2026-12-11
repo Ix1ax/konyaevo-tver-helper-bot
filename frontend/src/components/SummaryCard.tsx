@@ -22,7 +22,7 @@ export function SummaryCardContent({ lessons, isLight = false, onBells }: { less
   return (
     <Root
       {...(onBells ? { type: 'button' as const, onClick: onBells, 'aria-label': 'Сводка дня. Открыть звонки' } : {})}
-      className={`relative w-full rounded-2xl px-2 py-3.5 mb-3.5 grid grid-cols-3 text-center text-theme-subtext transition select-none ${onBells ? 'active:scale-[0.99]' : ''} ${
+      className={`summary-card relative w-full rounded-2xl px-2 py-3.5 mb-3.5 grid grid-cols-3 text-center text-theme-subtext transition select-none ${onBells ? 'active:scale-[0.99]' : ''} ${
         currentThemeDef?.isLight
           ? 'bg-white/75 border border-slate-200/90 shadow-sm'
           : 'bg-[#141516]/75 border border-white/10 shadow-inner'

@@ -18,6 +18,7 @@ import AdminView from './views/AdminView';
 import { MascotView } from './views/MascotView';
 import { MascotReward } from './components/MascotReward';
 import { ViewErrorBoundary } from './components/ViewErrorBoundary';
+import { NewYearDecor } from './components/Season';
 
 export function App() {
   const { user } = useTelegram();
@@ -32,6 +33,7 @@ export function App() {
   const selected = role === 'student' ? selectedGroup : selectedTeacher;
 
   return <div className={`app-shell min-h-screen text-theme-text has-share-navigation ${isAdmin ? 'has-admin-navigation' : ''}`}>
+    <NewYearDecor />
     <main className={`max-w-lg mx-auto min-h-screen ${isAdmin ? 'pb-28' : 'pb-14'}`}>
       {refreshing && <LoadingIndicator compact label="Обновляем расписание…" />}
       {offlineAt && !loadError && !loading && <div className="px-5 pt-4"><OfflineCopyNotice at={offlineAt} /></div>}

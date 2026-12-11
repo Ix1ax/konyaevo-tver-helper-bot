@@ -4,11 +4,14 @@ import com.opencsv.CSVReader;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import dev.ix1ax.main.model.DaySchedule;
 import dev.ix1ax.main.model.Lesson;
+import dev.ix1ax.main.model.PracticeChangesDay;
+import dev.ix1ax.main.repository.PracticeChangesDayRepository;
 import dev.ix1ax.main.util.HtmlUtils;
 import dev.ix1ax.main.util.Subgroups;
 
@@ -21,8 +24,10 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 /**
  * Parses schedule changes from Google Sheets.
@@ -56,6 +61,9 @@ public class ChangesParserService {
      * Map: groupName -> Map: lessonNumber -> change description
      */
     private volatile Map<String, Map<Integer, String>> changesByGroup = new ConcurrentHashMap<>();
+    private static final Pattern PRACTICE = Pattern.compile("(?iuU)\\bпрактика\\b");
+    private final Map<LocalDate, Set<String>> practiceGroups = new ConcurrentHashMap<>();
+    @Autowired private PracticeChangesDayRepository practiceDays;
 
     /**
      * Reusable HTTP client with timeouts.
@@ -67,6 +75,7 @@ public class ChangesParserService {
 
     @PostConstruct
     public void init() {
+        for (PracticeChangesDay day : practiceDays.findAll()) practiceGroups.put(day.getDate(), day.getGroups());
         refreshChanges();
     }
 
@@ -107,12 +116,11 @@ public class ChangesParserService {
         }
     }
 
-    void parseChangesCsv(List<String[]> csv) {
+    synchronized void parseChangesCsv(List<String[]> csv) {
         Map<String, Map<Integer, String>> newChanges = new LinkedHashMap<>();
 
         // Row 0: Date
         String date = csv.get(0)[0].trim().replace("\n", " ");
-        changesDate = date;
 
         // Row 1: Header ("Группа", "1", "2", ...)
         // Row 2+: Data
@@ -139,10 +147,35 @@ public class ChangesParserService {
             }
         }
 
-        // Atomic snapshot publication
+        savePracticeGroups(parseDateFromChangesHeader(date), newChanges);
+        changesDate = date;
         this.changesByGroup = newChanges;
     }
 
+    static boolean isPractice(String subject) {
+        return subject != null && PRACTICE.matcher(subject).find();
+    }
+
+    Set<String> practiceGroupsOn(LocalDate date) {
+        return practiceGroups.getOrDefault(date, Set.of());
+    }
+
+    private void savePracticeGroups(LocalDate date, Map<String, Map<Integer, String>> changes) {
+        if (date == null) return;
+        Set<String> groups = new HashSet<>();
+        changes.forEach((group, slots) -> {
+            if (slots.values().stream().anyMatch(text -> !isCancellation(text)
+                    && isPractice(text.lines().findFirst().orElse("")))) groups.add(group);
+        });
+        if (groups.equals(practiceGroupsOn(date))) return;
+        if (groups.isEmpty()) {
+            if (practiceDays != null) practiceDays.deleteById(date);
+            practiceGroups.remove(date);
+        } else {
+            if (practiceDays != null) practiceDays.save(new PracticeChangesDay(date, groups));
+            practiceGroups.put(date, Set.copyOf(groups));
+        }
+    }
 
     // ===== Public API =====
 
@@ -390,9 +423,9 @@ public class ChangesParserService {
 
     public boolean isCancellation(String text) {
         if (text == null) return false;
-        String lower = text.toLowerCase();
+        String lower = text.toLowerCase(Locale.ROOT);
         return lower.contains("отмен") || lower.contains("снят")
-                || lower.matches("(?s).*\\bпар\\s+нет\\b.*");
+                || lower.matches("(?sU).*\\bпар\\s+нет\\b.*");
     }
 
     private boolean mentionsOtherTeacher(String text, String teacherName) {

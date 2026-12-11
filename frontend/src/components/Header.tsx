@@ -61,7 +61,7 @@ export function HeaderContent({title, showGreeting = true, action, topAction, na
         {/* Circular Avatar */}
         {!hideAvatar && <button
           onClick={onProfile}
-          className="w-10 h-10 rounded-full bg-blue-500 text-white font-unbounded font-black text-sm flex items-center justify-center shadow-lg shadow-blue-500/25 active:scale-95 transition overflow-hidden"
+          className="w-10 h-10 rounded-full season-accent-solid bg-blue-500 text-white font-unbounded font-black text-sm flex items-center justify-center shadow-lg shadow-blue-500/25 active:scale-95 transition overflow-hidden"
           title="Профиль"
         >
           {photoUrl && !avatarError ? (

@@ -152,6 +152,10 @@ public class ScheduleService {
         return resolver.getScheduleForTeacher(teacherName, false);
     }
 
+    Set<String> practiceGroupsOn(LocalDate date) {
+        return changesParser.practiceGroupsOn(date);
+    }
+
     public String getScheduleTextForGroup(String groupName, String dayName) {
         return formatResolvedDay(groupName, dayName, false, getResolvedGroupSchedule(groupName).get(dayName));
     }

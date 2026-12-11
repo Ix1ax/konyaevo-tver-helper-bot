@@ -76,7 +76,7 @@ export function ClassroomsView() {
             onClick={() => setDay(name)}
             className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition active:scale-95 ${
               day === name
-                ? 'bg-blue-600 text-white font-bold shadow-md shadow-blue-500/25'
+                ? 'season-accent-solid bg-blue-600 text-white font-bold shadow-md shadow-blue-500/25'
                 : 'surface opacity-75'
             }`}
           >
@@ -95,7 +95,7 @@ export function ClassroomsView() {
               onClick={() => setSlot(s)}
               className={`py-3 rounded-2xl text-base font-black font-unbounded transition active:scale-95 ${
                 isSelected
-                  ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/35 ring-2 ring-blue-400'
+                  ? 'season-accent-solid bg-blue-500 text-white shadow-lg shadow-blue-500/35 ring-2 ring-blue-400'
                   : 'surface opacity-80 hover:opacity-100'
               }`}
             >
@@ -114,7 +114,7 @@ export function ClassroomsView() {
         {/* Progress track */}
         <div className="relative w-full h-2 bg-white/10 rounded-full overflow-hidden mb-1">
           <div
-            className="absolute top-0 bottom-0 left-0 bg-blue-500 rounded-full transition-all duration-300 shadow-[0_0_12px_rgba(59,130,246,0.8)]"
+            className="absolute top-0 bottom-0 left-0 season-accent-solid bg-blue-500 rounded-full transition-all duration-300 shadow-[0_0_12px_rgba(59,130,246,0.8)]"
             style={{ width: `${(slot / 6) * 100}%` }}
           />
         </div>
@@ -158,7 +158,7 @@ export function ClassroomsView() {
             <h2 className="text-xs font-black font-unbounded uppercase tracking-wider text-theme-subtext opacity-80 mb-3 flex items-center gap-1.5">
               <span>СВОБОДНО</span>
               <span className="opacity-40">·</span>
-              <span className="text-blue-400">{free.length}</span>
+              <span className="text-blue-400 season-accent-text">{free.length}</span>
             </h2>
 
             {free.length ? (
@@ -166,7 +166,7 @@ export function ClassroomsView() {
                 {freePage.items.map((room) => (
                   <div
                     key={room}
-                    className="py-2.5 px-2 rounded-2xl border-2 border-blue-500/70 text-blue-400 bg-blue-500/10 font-black text-lg font-unbounded flex items-center justify-center shadow-[0_0_15px_rgba(59,130,246,0.15)] active:scale-95 transition cursor-default"
+                    className="py-2.5 px-2 rounded-2xl season-accent-soft border-2 border-blue-500/70 text-blue-400 bg-blue-500/10 font-black text-lg font-unbounded flex items-center justify-center shadow-[0_0_15px_rgba(59,130,246,0.15)] active:scale-95 transition cursor-default"
                   >
                     {room}
                   </div>

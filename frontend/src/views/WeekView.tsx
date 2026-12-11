@@ -33,7 +33,7 @@ export function WeekView() {
   return <div className="page animate-fade-in">
     <Header title="Неделя" showGreeting={false} />
     <p className="text-sm text-theme-subtext mb-4">Основное расписание без замен и отмен. Актуальные изменения — в разделах «Сегодня», «Завтра» и «Изменения».</p>
-    <button onClick={() => setAlternate(!alternate)} className="button-quiet mb-5 w-full justify-between">
+    <button onClick={() => setAlternate(!alternate)} data-week={red ? 'red' : 'blue'} className="button-quiet mb-5 w-full justify-between">
       <span>{red ? 'Красная' : 'Синяя'} неделя · {alternate ? 'другая' : 'текущая'}</span><ArrowLeftRight aria-hidden="true" />
     </button>
     <DaySelector days={DAYS} selectedDay={day} onSelectDay={setDay} todayName={info.todayName} />

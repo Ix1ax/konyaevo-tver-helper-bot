@@ -6,8 +6,6 @@ import { useMascot } from '../context/MascotContext';
 import { useTelegram } from '../hooks/useTelegram';
 import { Mascot } from './Mascot';
 
-/** Суммы те же, что принимает сервер (DonationService.AMOUNTS). */
-const AMOUNTS = [25, 50, 100, 250] as const;
 const MIN = 1, MAX = 10000, CROWN = 250;
 const DONATE_LINK = 'https://t.me/konyaevo_tver_helper_bot?start=donate';
 const HIDE_KEY = 'konyaevo_support_hidden_until';
@@ -16,21 +14,30 @@ const HIDE_KEY = 'konyaevo_support_hidden_until';
 export function SupportPanel({ onDone }: { onDone?: () => void }) {
   const { mascot, refresh } = useMascot();
   const { haptic } = useTelegram();
-  const [preset, setPreset] = useState<number | 'custom'>(50);
+  const [selection, setPreset] = useState<number | 'custom' | null>(null);
   const [custom, setCustom] = useState('');
   const customStars = Number(custom);
   const customValid = Number.isInteger(customStars) && customStars >= MIN && customStars <= MAX;
-  const stars = preset === 'custom' ? customStars : preset;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [paid, setPaid] = useState(false);
   const donated = mascot?.donated ?? 0;
+  const festiveLook = mascot?.looks.find(look => look.id === 'newyear-gold');
+  const festiveRemaining = festiveLook ? Math.max(festiveLook.stars - donated, 0) : 0;
+  const discounted = festiveLook?.regularStars && festiveLook.regularStars > festiveLook.stars;
+  const suggestedStars = discounted && festiveLook ? festiveLook.stars : 50;
+  const amounts = [25, suggestedStars, 100, 250];
+  const preset = selection ?? suggestedStars;
+  const stars = preset === 'custom' ? customStars : preset;
   const tg = window.Telegram?.WebApp;
 
-  const pay = async () => {
+  const pay = async (amount: number) => {
     if (busy) return;
     setError('');
-    if (preset === 'custom' && !customValid) { setError(`Введите целое число от ${MIN} до ${MAX.toLocaleString('ru-RU')}.`); return; }
+    if (!Number.isInteger(amount) || amount < MIN || amount > MAX) {
+      setError(`Введите целое число от ${MIN} до ${MAX.toLocaleString('ru-RU')}.`);
+      return;
+    }
     haptic.impact('medium');
     // Вне Telegram или в старом клиенте счёт откроется в чате бота.
     if (!tg?.initData || typeof tg.openInvoice !== 'function') {
@@ -39,7 +46,7 @@ export function SupportPanel({ onDone }: { onDone?: () => void }) {
     }
     setBusy(true);
     try {
-      const { url } = await signedRequest<{ url: string }>('/donate', { stars });
+      const { url } = await signedRequest<{ url: string }>('/donate', { stars: amount });
       tg.openInvoice(url, (status: string) => {
         setBusy(false);
         if (status === 'paid') {
@@ -60,11 +67,21 @@ export function SupportPanel({ onDone }: { onDone?: () => void }) {
     <div className="support-looks">
       <figure data-open={donated > 0 || undefined}><Mascot size={84} look="star" pose="wave" mood="happy" /><figcaption>Звёздный<small>за любую поддержку</small></figcaption></figure>
       <figure data-open={donated >= CROWN || undefined}><Mascot size={84} look="crown" pose="wave" mood="proud" /><figcaption>Корона<small>от {CROWN} ⭐ всего</small></figcaption></figure>
+      {festiveLook && <figure data-open={festiveLook.unlocked || undefined}>
+        <Mascot size={84} look={festiveLook.id} pose="wave" mood="happy" />
+        <figcaption>{festiveLook.name}<small>{festiveLook.unlocked ? 'Облик открыт' : <>
+          {festiveLook.regularStars && festiveLook.regularStars > festiveLook.stars && <><del>{festiveLook.regularStars}</del>{' '}</>}{festiveLook.stars} ⭐ всего
+        </>}</small></figcaption>
+      </figure>}
     </div>
+    {festiveLook && !festiveLook.unlocked && festiveRemaining > 0 && !paid && <button type="button"
+      className="button-quiet w-full mb-3" disabled={busy} onClick={() => pay(festiveRemaining)}>
+      {donated > 0 ? 'Доплатить за золотой облик' : 'Открыть золотой облик'} · {festiveRemaining} ⭐
+    </button>}
     {paid ? <p className="support-thanks">💛 Спасибо! Парыч уже примеряет новый облик.</p>
       : donated > 0 && <p className="support-thanks">💛 Ты поддержал на {donated} ⭐{donated < CROWN ? ` — до короны ещё ${CROWN - donated} ⭐` : ' — корона твоя'}</p>}
     <div className="support-amounts" role="radiogroup" aria-label="Сколько звёзд">
-      {AMOUNTS.map(value => <button key={value} type="button" role="radio" aria-checked={preset === value}
+      {amounts.map(value => <button key={value} type="button" role="radio" aria-checked={preset === value}
         onClick={() => { haptic.selection(); setPreset(value); setError(''); }}><Star size={15} fill="currentColor" />{value}</button>)}
       <button type="button" role="radio" aria-checked={preset === 'custom'} className="support-custom-chip"
         onClick={() => { haptic.selection(); setPreset('custom'); setError(''); }}>Своя</button>
@@ -74,7 +91,7 @@ export function SupportPanel({ onDone }: { onDone?: () => void }) {
       <input type="number" inputMode="numeric" min={MIN} max={MAX} step={1} autoFocus placeholder={`Сколько звёзд, до ${MAX.toLocaleString('ru-RU')}`}
         value={custom} onChange={event => setCustom(event.target.value.replace(/\D/g, '').slice(0, 5))} aria-label="Своя сумма в звёздах" />
     </label>}
-    <button type="button" className="support-pay" disabled={busy || (preset === 'custom' && !customValid)} onClick={pay}>
+    <button type="button" className="support-pay" disabled={busy || (preset === 'custom' && !customValid)} onClick={() => pay(stars)}>
       {busy ? 'Открываем оплату…' : preset === 'custom' && !customValid ? 'Введите сумму'
         : <>Поддержать · {stars.toLocaleString('ru-RU')} <Star size={18} fill="currentColor" /></>}
     </button>

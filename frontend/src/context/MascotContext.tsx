@@ -55,7 +55,9 @@ export const MascotProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setMascot(await signedRequest<MascotState>('/mascot'));
   }, [signed]);
 
-  return <MascotContext.Provider value={{ mascot, look: mascot?.look ?? 'classic', sendEvent, updateSettings, acknowledgeRewards, refresh }}>
+  const selectedLook = mascot?.look ?? 'classic';
+  const look = selectedLook === 'classic' && mascot?.defaultLook ? 'newyear' : selectedLook;
+  return <MascotContext.Provider value={{ mascot, look, sendEvent, updateSettings, acknowledgeRewards, refresh }}>
     {children}
   </MascotContext.Provider>;
 };

@@ -88,7 +88,7 @@ export function LessonCardContent({ lesson, highlightCurrent = false, role = 'st
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Clock size={16} className={isOngoing ? 'text-blue-500' : 'text-theme-subtext opacity-60'} />
+          <Clock size={16} className={isOngoing ? 'text-blue-500 season-accent-text' : 'text-theme-subtext opacity-60'} />
           <span style={{ whiteSpace: 'nowrap', display: 'inline-block' }}
             className={`lesson-time text-xl font-black font-unbounded tracking-tight text-theme-text ${lesson.canceled ? 'line-through opacity-50' : ''}`}>
             {lesson.time}
@@ -100,8 +100,8 @@ export function LessonCardContent({ lesson, highlightCurrent = false, role = 'st
             <span>Отменена</span>
           </span>
         ) : isOngoing ? (
-          <span className="px-3 py-1 rounded-full text-xs font-semibold font-sans bg-blue-500 text-white flex items-center gap-1.5 shadow-sm">
-            <span className="w-1.5 h-1.5 rounded-full bg-white" />
+          <span className="px-3 py-1 rounded-full text-xs font-semibold font-sans bg-blue-500 season-accent-solid text-white flex items-center gap-1.5 shadow-sm">
+            <span className="w-1.5 h-1.5 rounded-full bg-current" />
             <span>Сейчас идёт</span>
           </span>
         ) : null}
@@ -110,7 +110,7 @@ export function LessonCardContent({ lesson, highlightCurrent = false, role = 'st
         {lesson.lessonNumber} пара
       </div>
       <div className={`flex items-start gap-3 mb-3.5 ${lesson.canceled ? 'line-through opacity-60' : ''}`}>
-        <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0 mt-0.5 border border-blue-500/15">
+        <div className="w-9 h-9 rounded-xl season-accent-soft bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0 mt-0.5 border border-blue-500/15">
           <SubjectIcon size={18} />
         </div>
         <div className="min-w-0 flex-1">
@@ -160,7 +160,7 @@ export function LessonCardContent({ lesson, highlightCurrent = false, role = 'st
               ? 'bg-slate-100 text-slate-900 border border-slate-200'
               : 'bg-white/[0.06] text-white border border-white/10'
           }`}>
-            <MapPin size={13} className="text-blue-400" />
+            <MapPin size={13} className="text-blue-400 season-accent-text" />
             <span>{lesson.room}</span>
           </span>
         )}

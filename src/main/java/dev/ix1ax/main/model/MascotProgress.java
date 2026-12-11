@@ -30,6 +30,8 @@ public class MascotProgress {
 
     private int xp;
     private String look = "classic";
+    @Column(name = "look_chosen")
+    private Boolean lookChosen;
 
     @Column(name = "task_day")
     private LocalDate taskDay;
@@ -72,6 +74,8 @@ public class MascotProgress {
     public void setXp(int xp) { this.xp = xp; }
     public String getLook() { return look; }
     public void setLook(String look) { this.look = look; }
+    public boolean isLookChosen() { return Boolean.TRUE.equals(lookChosen); }
+    public void markLookChosen() { lookChosen = true; }
     public LocalDate getTaskDay() { return taskDay; }
     public void setTaskDay(LocalDate taskDay) { this.taskDay = taskDay; }
     public int getTasksDone() { return tasksDone; }
