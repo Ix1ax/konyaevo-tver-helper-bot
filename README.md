@@ -8,7 +8,7 @@
 
 [Открыть бота](https://t.me/konyaevo_tver_helper_bot) · [Mini App](https://ix1ax.github.io/konyaevo-tver-helper-bot/) · [Документация для разработки](docs/DEVELOPMENT.md)
 
-![version](https://img.shields.io/badge/версия-2.2.6-3d5afe)
+![version](https://img.shields.io/badge/версия-2.3.0-3d5afe)
 ![java](https://img.shields.io/badge/Java-17-orange)
 ![spring](https://img.shields.io/badge/Spring_Boot-3.2-6db33f)
 ![react](https://img.shields.io/badge/React-18-61dafb)
